@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "invoice": {
+      "title": "Invoice",
+      "description": "Indian GST tax invoice record with ITC Section 16 & 17(5) eligibility details",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "supplierName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supplierGstin": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "customerGstin": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "invoiceDate": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "hsnSacCode": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "taxableValue": {
+          "type": "number"
+        },
+        "gstRate": {
+          "type": "number"
+        },
+        "cgst": {
+          "type": "number"
+        },
+        "sgst": {
+          "type": "number"
+        },
+        "igst": {
+          "type": "number"
+        },
+        "invoiceTotal": {
+          "type": "number"
+        },
+        "placeOfSupply": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isTaxInvoice": {
+          "type": "boolean"
+        },
+        "currency": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "exchangeRate": {
+          "type": "number"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "extracting", "extracted", "error", "verified"]
+        },
+        "itcStatus": {
+          "type": "string",
+          "enum": ["Eligible", "Blocked"]
+        },
+        "itcReason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "invoiceNumber",
+        "supplierName",
+        "invoiceTotal",
+        "itcStatus"
+      ]
+    }
+  },
+  "firestore": {
+    "/invoices/{invoiceId}": {
+      "schema": "invoice",
+      "description": "Collection of processed GST tax invoices indexed by user"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection verification test path
+    match /test/{testId} {
+      allow read: if true;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return request.auth != null && (
+        request.auth.token.email_verified == true || 
+        request.auth.token.firebase.sign_in_provider == 'anonymous'
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'apja.raipur@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll(['id', 'userId', 'invoiceNumber', 'supplierName', 'invoiceTotal', 'itcStatus']) &&
+        data.id is string && data.id.size() <= 128 &&
+        data.userId is string && data.userId.size() <= 128 &&
+        data.invoiceNumber is string && data.invoiceNumber.size() <= 100 &&
+        data.supplierName is string && data.supplierName.size() <= 200 &&
+        data.invoiceTotal is number &&
+        (data.itcStatus == 'Eligible' || data.itcStatus == 'Blocked') &&
+        (!('supplierGstin' in data) || (data.supplierGstin is string && data.supplierGstin.size() <= 30)) &&
+        (!('customerName' in data) || (data.customerName is string && data.customerName.size() <= 200)) &&
+        (!('customerGstin' in data) || (data.customerGstin is string && data.customerGstin.size() <= 30)) &&
+        (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 255)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        (!('hsnSacCode' in data) || (data.hsnSacCode is string && data.hsnSacCode.size() <= 50)) &&
+        (!('taxableValue' in data) || data.taxableValue is number) &&
+        (!('gstRate' in data) || data.gstRate is number) &&
+        (!('cgst' in data) || data.cgst is number) &&
+        (!('sgst' in data) || data.sgst is number) &&
+        (!('igst' in data) || data.igst is number) &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 100)) &&
+        (!('itcReason' in data) || (data.itcReason is string && data.itcReason.size() <= 500));
+    }
+
+    // Invoice Collection
+    match /invoices/{invoiceId} {
+      allow get: if isSignedIn() && isValidId(invoiceId) && (existing().userId == request.auth.uid || isAdmin());
+      
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      allow create: if isVerifiedUser() &&
+        isValidId(invoiceId) &&
+        isValidInvoice(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().id == invoiceId;
+        
+      allow update: if isVerifiedUser() &&
+        isValidId(invoiceId) &&
+        isValidInvoice(incoming()) &&
+        (existing().userId == request.auth.uid || isAdmin()) &&
+        incoming().userId == existing().userId &&
+        incoming().id == existing().id;
+        
+      allow delete: if isSignedIn() &&
+        isValidId(invoiceId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}
